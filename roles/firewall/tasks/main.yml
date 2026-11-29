@@ -1,4 +1,29 @@
 ---
+# A ListenStream in an ssh.socket override wins over the Port in sshd_config, so
+# SSH would stay on that port while ufw only allows ssh_port: a lockout after reboot.
+- name: Check for ssh.socket overrides
+  ansible.builtin.stat:
+    path: /etc/systemd/system/ssh.socket.d
+  register: firewall_ssh_socket_dir
+
+- name: Find ssh.socket overrides that set the listening port
+  ansible.builtin.find:
+    paths: /etc/systemd/system/ssh.socket.d
+    patterns: "*.conf"
+    contains: '^\s*ListenStream\s*=\s*\S'
+  register: firewall_ssh_socket_overrides
+  when: firewall_ssh_socket_dir.stat.isdir is defined and firewall_ssh_socket_dir.stat.isdir
+
+- name: Stop if an ssh.socket override sets the SSH port
+  ansible.builtin.assert:
+    that: firewall_ssh_socket_overrides.matched | default(0) == 0
+    fail_msg: >-
+      {{ firewall_ssh_socket_overrides.files | default([]) | map(attribute='path') | join(', ') }}
+      sets ListenStream, which overrides the Port in sshd_config. SSH would keep listening there
+      while ufw only allows port {{ ssh_port }}, locking you out. Remove the ListenStream lines,
+      then run "systemctl daemon-reload && systemctl restart ssh.socket".
+    quiet: true
+
 - name: Configure ufw defaults
   community.general.ufw:
     direction: "{{ item.direction }}"
@@ -16,7 +41,7 @@
     proto: "{{ item.proto }}"
   loop:
     - rule: 'allow'
-      port: '22'
+      port: "{{ ssh_port }}"
       proto: 'tcp'
     - rule: 'allow'
       port: '80'

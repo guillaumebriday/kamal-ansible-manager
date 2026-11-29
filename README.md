@@ -56,6 +56,24 @@ For instance:
     swap_file_size_mb: '1024'
 ```
 
+### Custom SSH port
+
+SSH listens on port `22` by default, and it's the only SSH port allowed by UFW. To use another port, set `ssh_port` in `playbook.yml` and `ansible_port` in `hosts.ini` to the same value:
+
+```yml
+  vars:
+    ssh_port: 7005
+```
+
+```ini
+[webservers:vars]
+ansible_port=7005
+```
+
+Don't use the playbook to move SSH to a new port: Ansible's own connection uses the old port, and the reboot at the end would lock it out. Keep the port the server already uses, or move it before running the playbook.
+
+On Ubuntu 22.10 and later, SSH is started by `ssh.socket`. The playbook stops if a file in `/etc/systemd/system/ssh.socket.d/` sets `ListenStream`, because that setting overrides `ssh_port` and SSH would stay on a port UFW blocks. Some hosting providers add such a file to set their own SSH port. Remove its `ListenStream` lines, then run `systemctl daemon-reload && systemctl restart ssh.socket`.
+
 ## Running the playbook
 
 Run the playbook:
