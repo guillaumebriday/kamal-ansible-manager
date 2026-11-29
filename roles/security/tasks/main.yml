@@ -1,4 +1,13 @@
 ---
+# On Ubuntu 22.10+ systemd listens on the SSH port through ssh.socket, so the
+# Port in sshd_config only applies after a daemon-reload and an ssh.socket restart.
+# systemd_service can't query a unit without changing it, and service_facts doesn't list sockets.
+- name: Check whether SSH is socket-activated
+  ansible.builtin.command: systemctl is-active ssh.socket # noqa: command-instead-of-module
+  register: security_ssh_socket
+  changed_when: false
+  failed_when: false
+
 - name: Update SSH configuration to be more secure
   ansible.builtin.lineinfile:
     dest: "/etc/ssh/sshd_config"
@@ -10,7 +19,7 @@
   loop:
     - { key: "PasswordAuthentication", value: "no" }
     - { key: "PermitRootLogin", value: "prohibit-password" }
-    - { key: "Port", value: "22" }
+    - { key: "Port", value: "{{ ssh_port }}" }
     - { key: "UseDNS", value: "no" }
     - { key: "PermitEmptyPasswords", value: "no" }
     - { key: "ChallengeResponseAuthentication", value: "no" }

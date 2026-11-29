@@ -1,5 +1,15 @@
 ---
-- name: Restart ssh
+# Both handlers listen on "Restart ssh" and run in this order.
+- name: Reload systemd and restart ssh socket
+  ansible.builtin.systemd_service:
+    name: ssh.socket
+    state: restarted
+    daemon_reload: true
+  when: security_ssh_socket.stdout == "active"
+  listen: Restart ssh
+
+- name: Restart ssh service
   ansible.builtin.service:
     name: ssh
     state: restarted
+  listen: Restart ssh

@@ -7,6 +7,8 @@
     security_autoupdate_reboot: "false"
     # The time to trigger a reboot, when needed, if security_autoupdate_reboot is set to true. In 24h "hh:mm" clock format.
     security_autoupdate_reboot_time: "03:00"
+    # The port sshd listens on and ufw allows. If it isn't 22, also set ansible_port in hosts.ini to the same value.
+    ssh_port: 22
   roles:
     - wait_for_connection
     - packages
