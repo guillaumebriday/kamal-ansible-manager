@@ -24,15 +24,15 @@
       then run "systemctl daemon-reload && systemctl restart ssh.socket".
     quiet: true
 
-- name: Configure ufw defaults
+- name: Deny incoming traffic by default
   community.general.ufw:
-    direction: "{{ item.direction }}"
-    policy: "{{ item.policy }}"
-  loop:
-    - direction: incoming
-      policy: deny
-    - direction: outgoing
-      policy: allow
+    direction: incoming
+    policy: deny
+
+- name: Allow outgoing traffic by default
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
 
 - name: Configure ufw rules
   community.general.ufw:
