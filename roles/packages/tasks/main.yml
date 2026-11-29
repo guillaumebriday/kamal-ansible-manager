@@ -4,12 +4,13 @@
     path: /etc/apt/trusted.gpg.d/docker.asc
     state: absent
 
-- name: Ensure the repo referencing the previous trusted.gpg.d key is not present
-  ansible.builtin.apt_repository:
-    repo: "deb [arch=amd64 signed-by=/etc/apt/trusted.gpg.d/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+# The Docker repo used to be a one-line docker.list (first signed by the trusted.gpg.d
+# key above, then by /etc/apt/keyrings/docker.asc). It now lives in docker.sources,
+# written by the docker role in the deb822 format.
+- name: Ensure the legacy one-line Docker repo is not present
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/docker.list
     state: absent
-    filename: "docker"
-    update_cache: true
 
 - name: Upgrade packages
   ansible.builtin.apt:
