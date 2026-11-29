@@ -29,11 +29,17 @@
     force: false
 
 - name: Add Docker repository
-  ansible.builtin.apt_repository:
-    repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: stable
+    architectures: amd64
+    signed_by: /etc/apt/keyrings/docker.asc
+    # deb822_repository needs python3-debian on the host, which not every image ships.
+    install_python_debian: true
     state: present
-    filename: docker
-    update_cache: true
 
 - name: Install Docker packages
   ansible.builtin.apt:
@@ -42,5 +48,6 @@
       - docker-ce-cli
       - containerd.io
     state: present
+    update_cache: true
   notify:
     - Restart docker
